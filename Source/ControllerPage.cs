@@ -147,10 +147,11 @@ namespace EdB.PrepareCarefully {
             }
             // Destroy any starting pawn that are not in our customized pawn list
             Logger.Debug("Destroy any pawn that is not in our carefully prepared pawn list:");
+            List<Pawn> droppedPawns = new List<Pawn>();
             foreach (var pawn in Find.GameInitData.startingAndOptionalPawns) {
-                if (!State.Customizations.AllPawns.Select(p => p.Pawn).Contains(pawn)) {
+                if (!pawnLookup.Contains(pawn)) {
                     Logger.Debug("    Destroyed starting pawn: " + pawn.LabelShort);
-                    ManagerPawns.DestroyPawn(pawn);
+                    droppedPawns.Add(pawn);
                 }
                 else {
                     Logger.Debug("    Kept starting pawn: " + pawn.LabelShort);
@@ -158,6 +159,33 @@ namespace EdB.PrepareCarefully {
             }
             Find.GameInitData.startingPawnCount = State.Customizations.ColonyPawns.Count;
             Find.GameInitData.startingAndOptionalPawns = pawns;
+            foreach (var pawn in droppedPawns) {
+                DiscardDroppedStartingPawn(pawn);
+            }
+        }
+
+        // A starting pawn the player replaced. ManagerPawns.DestroyPawn() keeps the game's original starting pawns
+        // alive so that cancelling can restore them, so they have to be discarded here, the way vanilla discards a
+        // starting pawn it regenerates (StartingPawnUtility.RegenerateStartingPawnInPlace). Otherwise the pawn stays
+        // behind with its family relations: its relatives are world pawns, their relations reference a pawn that is
+        // saved nowhere, and every save of the colony carries references that cannot be resolved on load.
+        protected void DiscardDroppedStartingPawn(Pawn pawn) {
+            if (pawn == null || pawn.Discarded) {
+                return;
+            }
+            try {
+                if (Current.ProgramState == ProgramState.Entry && pawn.relations != null) {
+                    PawnUtility.TryDestroyStartingColonistFamily(pawn);
+                }
+                pawn.relations?.ClearAllRelations();
+                PawnComponentsUtility.RemoveComponentsOnDespawned(pawn);
+                if (!Find.WorldPawns.Contains(pawn)) {
+                    Find.WorldPawns.PassToWorld(pawn, RimWorld.Planet.PawnDiscardDecideMode.Discard);
+                }
+            }
+            catch (Exception e) {
+                Logger.Warning("Failed to discard replaced starting pawn " + pawn.LabelShort, e);
+            }
         }
 
         public void PrepareRelationships() {
