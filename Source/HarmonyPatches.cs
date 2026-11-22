@@ -72,12 +72,22 @@ namespace EdB.PrepareCarefully {
         [HarmonyPatch("InitNewGame")]
         [HarmonyPatch(new Type[0])]
         class ReplaceScenarioPatch {
-            [HarmonyPostfix]
-            static void Postfix() {
+            // A finalizer, not a postfix: a postfix does not run when InitNewGame throws (any mod's map generation
+            // or scenario part can), and the Prepare Carefully scenario parts would then stay in the game's scenario
+            // and be written into every save of the colony.
+            [HarmonyFinalizer]
+            static void Finalizer() {
                 // After we've initialized the new game, swap in the original scenario parts so that the game save
                 // doesn't include any Prepare Carefully-specific scene parts.
-                Mod.Instance.RestoreScenarioParts();
-                Mod.ClearInstance();
+                try {
+                    Mod.Instance.RestoreScenarioParts();
+                }
+                catch (Exception e) {
+                    Logger.Error("Failed to restore the original scenario parts after starting the game", e);
+                }
+                finally {
+                    Mod.ClearInstance();
+                }
             }
         }
     }
