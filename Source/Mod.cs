@@ -522,14 +522,20 @@ namespace EdB.PrepareCarefully {
         }
 
         public void RestoreScenarioParts() {
-            if (State?.OriginalScenarioParts != null) {
-                // TODO: exception check?
-                try {
-                    ReflectionUtil.SetFieldValue(Find.Scenario, "parts", State.OriginalScenarioParts);
+            if (State == null) {
+                return;
+            }
+            try {
+                // Put the original scenario back, but only if the game still holds our copy: whoever replaced it since
+                // (a new game, Multiplayer ending its faction configuration) owns the scenario now.
+                if (State.PreparedScenario != null && Current.Game != null && Current.Game.Scenario == State.PreparedScenario) {
+                    Current.Game.Scenario = State.OriginalScenario;
                 }
-                finally {
-                    State.OriginalScenarioParts = null;
-                }
+            }
+            finally {
+                State.PreparedScenario = null;
+                State.OriginalScenario = null;
+                State.OriginalScenarioParts = null;
             }
         }
 

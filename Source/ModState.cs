@@ -17,6 +17,11 @@ namespace EdB.PrepareCarefully {
 
         public Customizations Customizations { get; set; } = new Customizations();
         public List<ScenPart> OriginalScenarioParts { get; set; }
+        // The game's scenario before the equipment selections were applied, and the copy that carries them. The copy
+        // is what the game starts with; the original goes back once the game is initialised. The original may be a
+        // ScenarioDef's own Scenario instance, which must never be edited in place.
+        public Scenario OriginalScenario { get; set; }
+        public Scenario PreparedScenario { get; set; }
         public HashSet<ScenPart> ReplacedScenarioParts { get; set; } = new HashSet<ScenPart>();
         public CostDetailsRefactored PointCost { get; set; } = new CostDetailsRefactored();
 

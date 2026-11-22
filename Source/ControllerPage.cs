@@ -166,7 +166,8 @@ namespace EdB.PrepareCarefully {
         }
 
         public void PrepareEquipment() {
-            List<ScenPart> originalScenarioParts = ReflectionUtil.GetFieldValue<List<ScenPart>>(Find.Scenario, "parts");
+            Scenario originalScenario = Find.Scenario;
+            List<ScenPart> originalScenarioParts = ReflectionUtil.GetFieldValue<List<ScenPart>>(originalScenario, "parts");
 
             // Create a list of scenario parts that we're going to use to spawn into the map
             List<ScenPart> scenarioPartsToUse = new List<ScenPart>();
@@ -193,7 +194,23 @@ namespace EdB.PrepareCarefully {
                 scenarioPartsToUse.AddRange(CreateScenarioPartForCustomizedEquipment(equipment).Where(p => p != null));
             }
 
-            ReflectionUtil.SetFieldValue(Find.Scenario, "parts", scenarioPartsToUse);
+            // Hand the game a copy of the scenario that carries the new parts instead of editing the current one. The
+            // current one can be a ScenarioDef's own instance (vanilla's scenario list and Multiplayer's faction
+            // creation both use it directly); editing it would leak the parts into every later game started from that
+            // scenario in this session. The copy is shallow, so the parts that are kept stay the same objects.
+            Scenario preparedScenario = CopyScenarioWithParts(originalScenario, scenarioPartsToUse);
+            State.OriginalScenario = originalScenario;
+            State.PreparedScenario = preparedScenario;
+            Current.Game.Scenario = preparedScenario;
+        }
+
+        private static readonly System.Reflection.MethodInfo MemberwiseCloneMethod =
+            typeof(object).GetMethod("MemberwiseClone", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+
+        public static Scenario CopyScenarioWithParts(Scenario scenario, List<ScenPart> parts) {
+            Scenario copy = (Scenario)MemberwiseCloneMethod.Invoke(scenario, null);
+            ReflectionUtil.SetFieldValue(copy, "parts", parts);
+            return copy;
         }
         public bool ShouldReplaceScenarioPart(ScenPart part) {
             if (part.GetType() == typeof(ScenPart_ScatterThingsNearPlayerStart)) {
