@@ -95,6 +95,7 @@ namespace EdB.PrepareCarefully {
             base.ExposeData();
             Scribe_Defs.Look<PawnKindDef>(ref this.animalKindDef, "animalKind");
             Scribe_Values.Look<int>(ref this.count, "count", 0, false);
+            Scribe_Values.Look<Gender>(ref this.gender, "gender", Gender.None, false);
             Scribe_Values.Look<float>(ref this.bondToRandomPlayerPawnChance, "bondToRandomPlayerPawnChance", 0f, false);
         }
     }
